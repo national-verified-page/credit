@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Credit Card Fraud Detection — Mini Project</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #111833;
+      --text: #eaf1ff;
+      --muted: #a6b3d0;
+      --brand: #6ea8fe;
+      --brand-2: #7bffcc;
+      --good: #13d38e;
+      --warn: #ffb020;
+      --bad: #ff5470;
+      --border: #1d274d;
+    }
+    body.light {
+      --bg: #f7f9fc;
+      --panel: #ffffff;
+      --text: #1a1a1a;
+      --muted: #555;
+      --brand: #007bff;
+      --brand-2: #20c997;
+      --good: #198754;
+      --warn: #ffc107;
+      --bad: #dc3545;
+      --border: #e0e0e0;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .container { max-width: 1100px; margin: 20px auto; padding: 0 20px; }
+
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    header .left { display: flex; align-items: center; gap: 12px; }
+    header .logo { width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, var(--brand), var(--brand-2)); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; }
+    header h1 { font-size: 20px; margin: 0; }
+
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: 0 8px 18px rgba(0,0,0,.15); transition: background 0.3s, color 0.3s; }
+    h2 { margin-top: 0; }
+
+    form { display: grid; gap: 14px; }
+    label { font-weight: 600; font-size: 14px; }
+    .input, select { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--text); }
+    .btn { cursor: pointer; padding: 10px 14px; border-radius: 12px; font-weight: 700; border: none; background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; transition: opacity 0.3s; }
+    .btn:hover { opacity: 0.9; }
+    .btn.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+    .hidden { display: none !important; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .badge { padding: 6px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; display: inline-block; }
+    .badge.good { background: rgba(19,211,142,.15); color: var(--good); }
+    .badge.warn { background: rgba(255,176,32,.15); color: var(--warn); }
+    .badge.bad { background: rgba(255,84,112,.15); color: var(--bad); }
+
+    .scorebar { height: 14px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; }
+    .fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--good), var(--warn), var(--bad)); transition: width .4s ease; }
+
+    .remember { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      header { flex-direction: column; align-items: flex-start; }
+      .container { padding: 0 10px; }
+      .card { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="left">
+        <div class="logo">CC</div>
+        <h1>Credit Card Fraud Detection</h1>
+      </div>
+      <div class="actions">
+        <button id="themeBtn" class="btn secondary">🌙 Dark Mode</button>
+        <button id="logoutBtn" class="btn secondary hidden" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <!-- Login Form -->
+    <section id="loginSection" class="card">
+      <h2>Login</h2>
+      <form id="loginForm">
+        <div><label>Email</label><input class="input" id="loginEmail" type="email" required /></div>
+        <div><label>Password</label><input class="input" id="loginPassword" type="password" required /></div>
+        <div class="remember"><input type="checkbox" id="rememberMe" /><label for="rememberMe">Remember Me</label></div>
+        <div class="actions"><button type="submit" class="btn">Login</button><button type="button" class="btn secondary" onclick="showRegister()">Register</button></div>
+      </form>
+    </section>
+
+    <!-- Register Form -->
+    <section id="registerSection" class="card hidden">
+      <h2>Register</h2>
+      <form id="registerForm">
+        <div><label>Email</label><input class="input" id="regEmail" type="email" required /></div>
+        <div><label>Password</label><input class="input" id="regPassword" type="password" required /></div>
+        <div><label>Confirm Password</label><input class="input" id="regConfirm" type="password" required /></div>
+        <div class="actions"><button type="submit" class="btn">Register</button><button type="button" class="btn secondary" onclick="showLogin()">Back</button></div>
+      </form>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="dashboard" class="hidden">
+      <div class="card">
+        <h2 id="welcomeMsg">Transaction Details</h2>
+        <form id="txnForm">
+          <div><label>Amount (₹)</label><input class="input" id="amount" type="number" required /></div>
+          <div><label>Time</label><input class="input" id="time" type="time" required /></div>
+          <div><label>Merchant Category</label><select id="merchant" required><option value="">Select</option><option>Groceries</option><option>Electronics</option><option>Jewelry</option><option>Travel</option></select></div>
+          <div><label>Card Present</label><select id="cardPresent" required><option value="yes">Yes</option><option value="no">No</option></select></div>
+          <div><label>International</label><select id="international" required><option value="no">No</option><option value="yes">Yes</option></select></div>
+          <div><label># Transactions Last 24h</label><input class="input" id="txn24h" type="number" required /></div>
+          <div><label>Your Avg Amount (₹)</label><input class="input" id="avgAmt" type="number" required /></div>
+          <div><label>Distance from Usual Location (km)</label><input class="input" id="locationDelta" type="number" required /></div>
+          <div class="actions"><button type="submit" class="btn">Check Fraud</button></div>
+        </form>
+      </div>
+      <div class="card" style="margin-top:20px;">
+        <h2>Detection Result</h2>
+        <div id="resultPanel" class="hidden">
+          <div id="statusBadge" class="badge">Status</div>
+          <div><strong id="scoreLabel">Risk Score: 0</strong><div class="scorebar"><div id="scoreFill" class="fill"></div></div></div>
+          <ul id="reasons"></ul>
+        </div>
+        <p id="resultEmpty">No transaction checked yet.</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // UI switching
+    function showLogin(){ loginSection.classList.remove("hidden"); registerSection.classList.add("hidden"); dashboard.classList.add("hidden"); logoutBtn.classList.add("hidden"); }
+    function showRegister(){ registerSection.classList.remove("hidden"); loginSection.classList.add("hidden"); dashboard.classList.add("hidden"); logoutBtn.classList.add("hidden"); }
+    function showDashboard(){ dashboard.classList.remove("hidden"); loginSection.classList.add("hidden"); registerSection.classList.add("hidden"); logoutBtn.classList.remove("hidden"); }
+
+    function logout(){ localStorage.removeItem("session"); showLogin(); alert("Logged out."); }
+
+    // Theme toggle
+    const themeBtn=document.getElementById("themeBtn");
+    function applyTheme(theme){ document.body.className=theme; localStorage.setItem("theme",theme); themeBtn.textContent=theme==="light"?"🌙 Dark Mode":"☀️ Light Mode"; }
+    themeBtn.onclick=()=>{ applyTheme(document.body.classList.contains("light")?"":"light"); };
+
+    // Auto theme + session
+    window.onload=function(){ const saved=localStorage.getItem("theme"); if(saved) applyTheme(saved); if(localStorage.getItem("session")){ showDashboard(); document.getElementById("welcomeMsg").textContent="Welcome, "+localStorage.getItem("session"); } }
+
+    // Register
+    registerForm.onsubmit=e=>{
+      e.preventDefault();
+      const email=regEmail.value, pass=regPassword.value, conf=regConfirm.value;
+      if(pass!==conf){ alert("Passwords do not match"); return; }
+      localStorage.setItem("user", JSON.stringify({email,pass}));
+      alert("Registered successfully."); showLogin();
+    };
+
+    // Login
+    loginForm.onsubmit=e=>{
+      e.preventDefault();
+      const email=loginEmail.value, pass=loginPassword.value, remember=rememberMe.checked;
+      const user=JSON.parse(localStorage.getItem("user"));
+      if(user && user.email===email && user.pass===pass){
+        if(remember){ localStorage.setItem("session", email); }
+        showDashboard();
+        welcomeMsg.textContent="Welcome, "+email;
+      } else { alert("Invalid login."); }
+    };
+
+    // Fraud detection
+    txnForm.onsubmit=e=>{
+      e.preventDefault();
+      const f={amount:+amount.value, hour:+time.value.split(":")[0], merchant:merchant.value, cardPresent:cardPresent.value, international:international.value, txn24h:+txn24h.value, avgAmt:+avgAmt.value, locationDelta:+locationDelta.value};
+      let s=0,r=[];
+      if(f.amount>50000){s+=40;r.push("Very high amount");} else if(f.amount>10000){s+=20;r.push("High amount");}
+      if(f.hour>=23||f.hour<=5){s+=15;r.push("Odd hours");}
+      if(f.international==="yes"){s+=20;r.push("International");}
+      if(f.cardPresent==="no"){s+=10;r.push("Card not present");}
+      if(["Electronics","Jewelry","Travel"].includes(f.merchant)){s+=15;r.push("High risk category");}
+      if(f.txn24h>10){s+=10;r.push("Too many txns 24h");}
+      if(f.avgAmt>0 && f.amount>f.avgAmt*3){s+=15;r.push("Much higher than avg");}
+      if(f.locationDelta>500){s+=10;r.push("Far from usual location");}
+      if(s>100) s=100;
+      let label="Legitimate",cls="good"; if(s>=60){label="Fraudulent";cls="bad";} else if(s>=40){label="Suspicious";cls="warn";}
+      resultEmpty.classList.add("hidden"); statusBadge.textContent=label; statusBadge.className="badge "+cls; scoreLabel.textContent="Risk Score: "+s; scoreFill.style.width=s+"%"; reasons.innerHTML=r.map(x=>"<li>"+x+"</li>").join(""); resultPanel.classList.remove("hidden");
+    };
+  </script>
+</body>
+</html>
